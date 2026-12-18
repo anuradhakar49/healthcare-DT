@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.mypy_cache/
+
+# Models & data caches (keep trained weights tracked if small)
+*.ckpt
+data/raw/
+data/mitbih/
+.wfdb/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# OS / IDE
+~$*
+~$*.pptx
+~$*.docx
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+backend/runs/

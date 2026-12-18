@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  c1-diabetes-twin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: C1-diabetes-twin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: C1-diabetes-twin/pyproject.toml
+      - run: python -m pip install -e ".[full,dev]"
+      - run: pytest -q
+
+  c2-oncotwin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: C2-oncotwin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: C2-oncotwin/pyproject.toml
+      - run: python -m pip install -e ".[dev]"
+      - run: pytest -q
+
+  c4-hospital-twin:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: C4-hospital-twin/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: C4-hospital-twin/backend/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: pytest -q

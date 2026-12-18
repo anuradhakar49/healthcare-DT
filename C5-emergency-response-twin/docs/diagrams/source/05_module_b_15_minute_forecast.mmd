@@ -1,0 +1,11 @@
+flowchart TD
+  CLS["Classification probs"] --> PSTEMI["p_stemi"]
+  FEAT["ST elevation features"] --> PSTEMI
+  HAZ["VF hazard function"] --> PVF["p_vf_15min"]
+  CLS --> PARR["p_arrhythmia"]
+  PSTEMI & PVF & PARR --> RISK["risk_score"]
+  RISK --> LABEL{"Decision"}
+  LABEL -->|VF/VT| EMERG["arrhythmic_emergency"]
+  LABEL -->|STEMI or p_stemi>0.55| STEMI_L["STEMI"]
+  LABEL -->|else| STABLE["stable"]
+  RISK --> TRAJ["trajectory[0..15 min]\n6 points every 3 min"]

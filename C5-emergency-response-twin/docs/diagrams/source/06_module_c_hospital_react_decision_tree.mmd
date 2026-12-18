@@ -1,0 +1,14 @@
+flowchart TD
+  IN["react(risk_label, risk_score, amb_lat, amb_lon)"] --> NEED_PCI{"label ∈ {STEMI,\narrhythmic_emergency}?"}
+  NEED_PCI -->|yes| RANK_PCI["Rank facilities:\n1. PCI capable first\n2. shortest drive time"]
+  RANK_PCI --> LOOP["For each in rank:\ncan_accept_stemi()?"]
+  LOOP -->|first OK| CHOOSE["chosen = facility"]
+  LOOP -->|nearest fails| DIV["diverted = true\nlog reason"]
+  NEED_PCI -->|no| NEED_BED{"risk_score ≥ 0.5?"}
+  NEED_BED -->|yes| BED["Reserve nearest ICU bed\n(no cath lab)"]
+  NEED_BED -->|no| NEAREST["Default nearest facility"]
+  CHOOSE --> PAGE{"needs_pci and\nnot paged?"}
+  PAGE -->|yes| PAGE_DR["PAGE cardiologist"]
+  CHOOSE --> RES{"needs_pci and\ncan accept?"}
+  RES -->|yes| HOLD["icu_reserved += 1\nor_held = true\ncath_busy += 1"]
+  HOLD --> ALLOC["Return Allocation:\nbed_id, cath_lab_id,\ncardiologist, status"]

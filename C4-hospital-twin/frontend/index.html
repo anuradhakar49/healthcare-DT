@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Digital Twin — Simulation Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏥</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Chart.js and Three.js are vendored locally under vendor/ (see frontend/vendor/README.md)
+       so the dashboard works fully offline / behind restrictive network policies,
+       instead of depending on a public CDN being reachable. -->
+  <script src="vendor/chartjs/chart.umd.js"></script>
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- ======================= HEADER / CONTROL BAR ======================= -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🏥</span>
+        <div>
+          <h1>Hospital Digital Twin</h1>
+          <p class="subtitle">Simulation Dashboard — ICU occupancy · patient flow · resource utilization</p>
+        </div>
+      </div>
+
+      <div class="clock-block">
+        <div class="clock-item">
+          <span class="clock-label">Simulated time</span>
+          <span id="sim-clock" class="clock-value">Day 0 · 00:00</span>
+        </div>
+        <div class="clock-item">
+          <span class="clock-label">Status</span>
+          <span id="conn-status" class="status-pill status-connecting">Connecting…</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-start" class="btn btn-primary" title="Start / resume the simulation">▶ Start</button>
+        <button id="btn-pause" class="btn" title="Pause the simulation">⏸ Pause</button>
+        <button id="btn-reset" class="btn btn-danger" title="Reset the digital twin to time zero">⟲ Reset</button>
+        <div class="speed-control">
+          <label for="speed-slider">Speed</label>
+          <input type="range" id="speed-slider" min="10" max="300" step="10" value="60" />
+          <span id="speed-value">×60</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================= KPI STRIP ======================= -->
+    <section class="kpi-strip" id="kpi-strip">
+      <div class="kpi-card" data-kpi="global_utilization_pct">
+        <span class="kpi-label">Global bed utilization</span>
+        <span class="kpi-value">—%</span>
+        <div class="kpi-bar"><div class="kpi-bar-fill"></div></div>
+      </div>
+      <div class="kpi-card" data-kpi="patients_in_system">
+        <span class="kpi-label">Patients in system</span>
+        <span class="kpi-value">—</span>
+      </div>
+      <div class="kpi-card" data-kpi="total_occupied">
+        <span class="kpi-label">Occupied / total beds</span>
+        <span class="kpi-value">— / —</span>
+      </div>
+      <div class="kpi-card" data-kpi="admissions_total">
+        <span class="kpi-label">Total admissions</span>
+        <span class="kpi-value">—</span>
+      </div>
+      <div class="kpi-card" data-kpi="discharges_total">
+        <span class="kpi-label">Total discharges</span>
+        <span class="kpi-value">—</span>
+      </div>
+      <div class="kpi-card" data-kpi="diverted_total">
+        <span class="kpi-label">Overflow events</span>
+        <span class="kpi-value">—</span>
+      </div>
+      <div class="kpi-card" data-kpi="avg_length_of_stay_hours">
+        <span class="kpi-label">Avg. length of stay</span>
+        <span class="kpi-value">— h</span>
+      </div>
+      <div class="kpi-card" data-kpi="avg_wait_time_minutes">
+        <span class="kpi-label">Avg. wait for a bed</span>
+        <span class="kpi-value">— min</span>
+      </div>
+    </section>
+
+    <!-- ======================= MAIN GRID ======================= -->
+    <main class="main-grid">
+
+      <!-- ---- LEFT: 3D DIGITAL TWIN ---- -->
+      <section class="panel twin-panel">
+        <div class="panel-header">
+          <h2>🌐 3D Digital Twin — hospital metaverse view</h2>
+          <span class="hint">Drag to rotate · scroll to zoom</span>
+        </div>
+        <div id="twin-canvas-wrap">
+          <canvas id="twin-canvas"></canvas>
+          <div id="twin-tooltip" class="twin-tooltip hidden"></div>
+        </div>
+        <div class="legend" id="twin-legend">
+          <span><i class="dot dot-free"></i> Free bed</span>
+          <span><i class="dot dot-occupied"></i> Occupied</span>
+          <span><i class="dot dot-critical"></i> Critical patient</span>
+        </div>
+      </section>
+
+      <!-- ---- RIGHT: TABS (Live charts / AI insights) ---- -->
+      <section class="panel side-panel">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="charts">📊 Live Monitoring</button>
+          <button class="tab-btn" data-tab="ai">🤖 AI Insights</button>
+          <button class="tab-btn" data-tab="events">📋 Event Log</button>
+        </div>
+
+        <!-- Live charts tab -->
+        <div class="tab-content active" data-tab-content="charts">
+          <div class="dept-grid" id="dept-grid"><!-- department utilization cards injected by JS --></div>
+          <div class="chart-block">
+            <h3>Occupancy over time (all departments)</h3>
+            <canvas id="chart-occupancy"></canvas>
+          </div>
+          <div class="chart-block">
+            <h3>Current utilization by department</h3>
+            <canvas id="chart-utilization"></canvas>
+          </div>
+        </div>
+
+        <!-- AI insights tab -->
+        <div class="tab-content" data-tab-content="ai">
+          <div class="ai-controls">
+            <label for="forecast-dept">Forecast department</label>
+            <select id="forecast-dept"></select>
+          </div>
+          <div class="chart-block">
+            <h3>AI occupancy forecast (RandomForest, next 12h)</h3>
+            <canvas id="chart-forecast"></canvas>
+          </div>
+
+          <div class="ai-section">
+            <h3>⚠️ Recommendations</h3>
+            <ul id="recommendations-list" class="reco-list"></ul>
+          </div>
+
+          <div class="ai-section">
+            <h3>🧭 Suggested staff reallocation (LP optimizer)</h3>
+            <div id="staff-plan"></div>
+          </div>
+
+          <div class="ai-section">
+            <h3>🔎 Anomaly detection (IsolationForest)</h3>
+            <div id="anomaly-list" class="anomaly-grid"></div>
+          </div>
+        </div>
+
+        <!-- Event log tab -->
+        <div class="tab-content" data-tab-content="events">
+          <ul id="event-log" class="event-list"></ul>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <p>
+        AI for Health — Course Project · Hospital Digital Twin Simulation Dashboard ·
+        Inspired by the "digital twin for healthcare" concept explored in
+        <a href="https://devpost.com/software/pulseflow-ai" target="_blank" rel="noopener">PulseFlow AI</a> (Devpost).
+        Built with FastAPI, SimPy, scikit-learn, Three.js and Chart.js.
+      </p>
+    </footer>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/ws.js"></script>
+  <script src="js/charts.js"></script>
+  <script type="module" src="js/digitalTwin3D.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

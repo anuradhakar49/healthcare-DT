@@ -1,0 +1,10 @@
+services:
+  hospital-digital-twin:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: hospital-digital-twin:latest
+    container_name: hospital-digital-twin
+    ports:
+      - "8000:8000"
+    restart: unless-stopped

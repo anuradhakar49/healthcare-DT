@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> collapse
+  collapse --> dispatch
+  dispatch --> on_scene
+  on_scene --> ecg_streaming
+  ecg_streaming --> twin_initialized
+  twin_initialized --> predicting
+  predicting --> hospital_reacting
+  hospital_reacting --> en_route
+  en_route --> diverted: nearest PCI full
+  en_route --> arrival: direct route
+  diverted --> arrival
+  arrival --> pci
+  pci --> complete
+  complete --> [*]

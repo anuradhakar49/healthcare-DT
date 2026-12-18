@@ -1,0 +1,17 @@
+{
+  "theme": "dark",
+  "themeVariables": {
+    "primaryColor": "#2a9d8f",
+    "primaryTextColor": "#ffffff",
+    "primaryBorderColor": "#1d3557",
+    "lineColor": "#a8dadc",
+    "secondaryColor": "#457b9d",
+    "tertiaryColor": "#1d3557",
+    "background": "#0d1b2a",
+    "mainBkg": "#1b263b",
+    "secondBkg": "#415a77",
+    "fontFamily": "Inter, Segoe UI, Helvetica, Arial, sans-serif"
+  },
+  "flowchart": { "curve": "basis", "padding": 18 },
+  "sequence": { "mirrorActors": false }
+}

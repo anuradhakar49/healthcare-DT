@@ -1,0 +1,70 @@
+{
+  "hospital_name": "Saint-Camille General Hospital (Digital Twin)",
+  "floors": [
+    {
+      "floor_id": 0,
+      "name": "Ground Floor",
+      "departments": [
+        {
+          "id": "ER",
+          "name": "Emergency Room",
+          "color": "#f97316",
+          "beds": 12,
+          "staff": {"doctors": 4, "nurses": 8},
+          "position": {"x": -12, "z": -8},
+          "size": {"width": 10, "depth": 8}
+        }
+      ]
+    },
+    {
+      "floor_id": 1,
+      "name": "1st Floor - Critical & Acute Care",
+      "departments": [
+        {
+          "id": "ICU",
+          "name": "Intensive Care Unit",
+          "color": "#ef4444",
+          "beds": 16,
+          "staff": {"doctors": 6, "nurses": 20},
+          "position": {"x": 12, "z": -8},
+          "size": {"width": 10, "depth": 8}
+        },
+        {
+          "id": "SURG",
+          "name": "Surgery / Recovery",
+          "color": "#8b5cf6",
+          "beds": 8,
+          "staff": {"doctors": 5, "nurses": 10},
+          "position": {"x": 12, "z": 8},
+          "size": {"width": 10, "depth": 8}
+        }
+      ]
+    },
+    {
+      "floor_id": 2,
+      "name": "2nd Floor - General Care",
+      "departments": [
+        {
+          "id": "GEN",
+          "name": "General Ward",
+          "color": "#22c55e",
+          "beds": 30,
+          "staff": {"doctors": 6, "nurses": 18},
+          "position": {"x": -12, "z": 8},
+          "size": {"width": 10, "depth": 8}
+        }
+      ]
+    }
+  ],
+  "simulation_defaults": {
+    "speed_factor": 60,
+    "mean_interarrival_minutes": 18,
+    "severity_distribution": {
+      "1_low": 0.30,
+      "2_moderate": 0.30,
+      "3_elevated": 0.20,
+      "4_severe": 0.13,
+      "5_critical": 0.07
+    }
+  }
+}

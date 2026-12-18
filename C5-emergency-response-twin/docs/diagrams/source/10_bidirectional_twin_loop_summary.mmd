@@ -1,0 +1,18 @@
+flowchart TB
+  subgraph Ambulance["Ambulance side"]
+    ECG2["ECG stream"] --> A2["Classify rhythm"]
+    A2 --> B2["Forecast 15 min"]
+  end
+
+  subgraph Hospital2["Hospital side"]
+    C2["Check capacity\n3 facilities"]
+    C2 --> ACT["Reserve bed / cath / staff\nor DIVERT"]
+  end
+
+  B2 -->|"STEMI / emergency label"| C2
+  ACT -->|"New destination + ETA"| GPS["Ambulance routing"]
+  GPS --> FE2["Shared 3D command center"]
+
+  style B2 fill:#2a9d8f,color:#fff
+  style ACT fill:#e63946,color:#fff
+  style FE2 fill:#457b9d,color:#fff

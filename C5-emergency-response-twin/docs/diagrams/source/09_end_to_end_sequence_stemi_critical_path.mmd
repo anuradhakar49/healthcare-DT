@@ -1,0 +1,31 @@
+sequenceDiagram
+  participant User
+  participant UI as Module D (Browser)
+  participant WS as WebSocket
+  participant TL as TwinLoop
+  participant A as Module A (ECG)
+  participant B as Module B (Twin)
+  participant C as Module C (Hospital)
+
+  User->>UI: Start · Evolving STEMI · 12×
+  UI->>WS: { action: scenario, scenario_id: stemi }
+  WS->>TL: command(scenario)
+  loop Every 125 ms
+    TL->>TL: timeline.advance()
+    TL->>B: step() [after on_scene]
+    alt sim_time ≥ 420s
+      TL->>A: analyze(ECG window)
+      A-->>TL: Classification
+    end
+    TL->>B: predict(cls) → Deterioration
+    alt sim_time ≥ 540s
+      TL->>C: react(label, risk, GPS)
+      C-->>TL: Allocation + diversion
+    end
+    TL-->>WS: Tick JSON
+    WS-->>UI: render HUD + 3D
+  end
+  Note over C: T+9min St. Mary's busy → divert Riverside
+  Note over C: T+28min arrival → bed occupied
+  Note over TL: T+32min PCI → NSR reperfusion
+  Note over UI: D2B panel: 89 → 32 min

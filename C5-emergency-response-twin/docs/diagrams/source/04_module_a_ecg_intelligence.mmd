@@ -1,0 +1,7 @@
+flowchart LR
+  IN["Input\n1,800 samples\n5 s @ 360 Hz"] --> FEAT["extract_features()\nHR, QRS, ST, RR, entropy"]
+  IN --> CNN["ECGCNN (PyTorch)\n6-class softmax"]
+  FEAT --> RULES["rule_classify()\nclinical thresholds"]
+  CNN --> BLEND["Hybrid blend\nα=0.75 if CNN conf≥0.55\nelse α=0.45"]
+  RULES --> BLEND
+  BLEND --> OUT["Classification\nrhythm, confidence, probs, source"]

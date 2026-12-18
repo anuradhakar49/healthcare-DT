@@ -1,0 +1,27 @@
+flowchart TD
+  START([tick wall_dt]) --> ADV["1. timeline.advance(wall_dt × speed)"]
+  ADV --> STEP{"phase ∉ collapse/dispatch?"}
+  STEP -->|yes| TWIN_STEP["2. twin.step(sim_dt, phase)"]
+  STEP -->|no| ECG
+  TWIN_STEP --> ECG{"sim_time ≥ 420 s?"}
+  ECG -->|yes, new bucket| GEN["3. generate_ecg(true_rhythm)"]
+  GEN --> ANALYZE["4. ecg.analyze → Classification + features"]
+  ECG -->|cached bucket| CACHE["Use cached waveform + cls"]
+  ECG -->|no| ZERO["Empty waveform; cls = NSR 0%"]
+  ANALYZE --> PCI_CHECK
+  CACHE --> PCI_CHECK
+  ZERO --> PCI_CHECK{"phase ∈ pci/complete\nand STEMI?"}
+  PCI_CHECK -->|yes| NSR["Force NSR 90% (reperfusion)"]
+  PCI_CHECK -->|no| PRED
+  NSR --> PRED["5. twin.predict(cls, feats) → Deterioration"]
+  PRED --> SNAP["6. twin.snapshot → PatientState"]
+  SNAP --> AMB["7. _ambulance_pose() → lat/lon/heading"]
+  AMB --> HOSP{"sim_time ≥ 540 s?"}
+  HOSP -->|yes| REACT["8. hospitals.react(label, risk, amb_pos)"]
+  HOSP -->|no| REACT_STABLE["react(stable, 0.1) — no pre-alloc yet"]
+  REACT --> ARR
+  REACT_STABLE --> ARR{"sim_time ≥ 1680 s\nand not handled?"}
+  ARR -->|yes| ON_ARR["9. hospitals.on_arrival()"]
+  ARR -->|no| MET
+  ON_ARR --> MET["10. _metrics() → ImpactMetrics"]
+  MET --> OUT(["11. assemble Tick JSON → broadcast"])

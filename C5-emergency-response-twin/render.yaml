@@ -1,0 +1,9 @@
+# Live demo: https://emergency-response-twin.onrender.com
+services:
+  - type: web
+    name: emergency-response-twin
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true

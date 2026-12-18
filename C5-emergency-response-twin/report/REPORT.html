@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emergency Response Twin — Technical Report</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm; }
+* { box-sizing: border-box; }
+html { background: #ffffff; }
+body {
+  font-family: "Aptos", "Helvetica Neue", Arial, sans-serif;
+  color: #172033; max-width: 180mm; margin: 0 auto;
+  line-height: 1.52; font-size: 10.5pt; background: #ffffff;
+}
+.cover {
+  min-height: 255mm; padding: 42mm 12mm 20mm;
+  background: linear-gradient(145deg, #060b12 0%, #101b29 70%, #173247 100%);
+  color: #f1f5f9; position: relative; page-break-after: always;
+}
+.cover::before {
+  content: ""; position: absolute; top: 0; left: 0;
+  width: 7px; height: 100%; background: #3ee0c6;
+}
+.cover h1 {
+  margin: 0 0 8mm; font-size: 34pt; line-height: 1.03;
+  color: #f8fafc; border: 0; max-width: 145mm;
+}
+.cover h2 {
+  margin: 0 0 22mm; padding: 0; border: 0;
+  color: #8b9bb0; font-size: 17pt; font-weight: 500;
+}
+.cover p { max-width: 145mm; margin: 4mm 0; color: #cbd5e1; font-size: 11.5pt; }
+.cover p strong { color: #3ee0c6; }
+.cover a { color: #e8b84a; }
+.cover hr { display: none; }
+h2.major { break-before: page; }
+h1 {
+  color: #102a43; font-size: 26pt; border-bottom: 3px solid #ff4d6d;
+  padding-bottom: 3mm;
+}
+h2 {
+  color: #102a43; font-size: 17pt; margin: 9mm 0 4mm;
+  border-bottom: 1px solid #d8e1eb; padding-bottom: 2mm;
+  break-after: avoid;
+}
+h3 { color: #137f75; font-size: 13pt; margin: 7mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 3.2mm; orphans: 3; widows: 3; }
+li { margin-bottom: 1.4mm; }
+table {
+  border-collapse: collapse; width: 100%; margin: 4mm 0 6mm;
+  font-size: 9.2pt; break-inside: avoid;
+}
+th, td { border: 1px solid #cbd5e1; padding: 2.2mm 2.7mm; text-align: left; vertical-align: top; }
+th { background: #102a43; color: white; }
+tr:nth-child(even) { background: #f3f7fa; }
+figure {
+  margin: 5mm auto 7mm; padding: 3mm;
+  border: 1px solid #dce5ed; border-radius: 3mm;
+  background: #f8fafc; break-inside: avoid; page-break-inside: avoid;
+}
+figure img {
+  display: block; width: 100%; max-height: 150mm;
+  object-fit: contain; border-radius: 2mm;
+}
+figcaption {
+  margin-top: 2.5mm; color: #526275; font-size: 8.8pt;
+  font-weight: 600; text-align: center;
+}
+code { background: #eef2f6; padding: 0.3mm 1.2mm; border-radius: 1mm; font-size: 9pt; }
+pre {
+  background: #ffffff; color: #102a43; border-radius: 2mm;
+  border: 1px solid #b8c8d8; border-left: 4px solid #3ee0c6;
+  padding: 4mm; font-size: 8.5pt; line-height: 1.4; white-space: pre-wrap;
+  break-inside: avoid;
+}
+a { color: #176b87; overflow-wrap: anywhere; }
+hr { border: 0; border-top: 1px solid #dce5ed; margin: 7mm 0; }
+</style></head><body><section class="cover"><h1>Emergency Response Twin</h1>
+<h2>A Pre-Hospital Cardiac Digital Twin in a Metaverse Hospital</h2>
+<p><strong>Technical Report — Digital Health Studio, August 2026</strong></p>
+<p><strong>Group Members:</strong> Likhita Yerra and Remi Uttejitha Allam</p>
+<p>Code: <a href="https://github.com/LikhitaYerra/emergency-response-twin">https://github.com/LikhitaYerra/emergency-response-twin</a></p>
+<hr /></section>
+<h2>Abstract</h2>
+<p>Every minute of delay between a heart attack and reperfusion therapy destroys heart muscle, yet today's emergency workflow is serial: the hospital only begins preparing after the patient arrives at the door. We present <strong>Emergency Response Twin</strong>, a working prototype that couples a <strong>patient digital twin</strong> — built in real time from the ambulance ECG stream — with a <strong>hospital operational twin</strong> that pre-allocates ICU beds, catheterization laboratories, and staff <em>while the patient is still in transit</em>. Both twins are visualized in a shared 3D "metaverse" command center that runs in an ordinary web browser. A hybrid ECG classifier (1-D convolutional neural network plus clinical decision rules) identifies six rhythm classes from 5-second Lead-II windows; a physiological state engine forecasts 15-minute deterioration trajectories; a hospital network simulator makes accept/reserve/divert decisions from the forecast. In the canonical simulated STEMI case, the twin protocol reduced door-to-balloon time from <strong>89 to 32 minutes (57 minutes saved, 64% reduction)</strong>; across 200 Monte Carlo runs with randomized hospital occupancy, mean door-to-balloon fell from <strong>85 to 32 minutes</strong> with a 66.5% diversion rate. All results are simulation-based and are intended as a proof of concept for decision support, not as clinical evidence.</p>
+<hr />
+<h2 class="major">1. Introduction</h2>
+<h3>1.1 Clinical problem</h3>
+<p>ST-elevation myocardial infarction (STEMI) is a complete blockage of a coronary artery. The definitive treatment is percutaneous coronary intervention (PCI, "balloon"), and guidelines target a <strong>door-to-balloon (D2B) time under 90 minutes</strong> because infarct size and mortality rise with every minute of ischemia. In current practice the phases are largely <em>serial</em>:</p>
+<ol>
+<li>Paramedics monitor the patient in the ambulance.</li>
+<li>On arrival, the emergency department triages and repeats the ECG.</li>
+<li>Cardiology is paged; a cath lab and ICU bed are located.</li>
+<li>Only then does the balloon go up.</li>
+</ol>
+<p>The ambulance carries the single most valuable piece of information — the live ECG — but the receiving hospital typically cannot see it, cannot anticipate the patient's trajectory, and cannot reserve resources ahead of arrival. Diversion decisions (when the nearest PCI center is saturated) are made late, sometimes after the ambulance has already arrived.</p>
+<h3>1.2 Objectives</h3>
+<p>The project set out to demonstrate, end to end, that:</p>
+<ul>
+<li><strong>O1.</strong> A patient digital twin can be initialized from a streaming pre-hospital ECG and updated continuously with vitals and rhythm classification.</li>
+<li><strong>O2.</strong> The twin can <em>forecast</em> deterioration (VF risk, hemodynamic decline) 15 minutes ahead, early enough for the hospital to act.</li>
+<li><strong>O3.</strong> A hospital operational twin can turn that forecast into concrete actions — reserve an ICU bed, hold a cath lab, page an interventional cardiologist, or divert to another facility — before the patient arrives.</li>
+<li><strong>O4.</strong> Both twins can share one immersive 3D operational picture (the "metaverse hospital") viewable by paramedics and hospital staff in a browser.</li>
+<li><strong>O5.</strong> The closed loop measurably shortens simulated time-to-reperfusion versus the standard serial protocol.</li>
+</ul>
+<p>All five objectives were met in the delivered prototype.</p>
+<hr />
+<h2 class="major">2. Literature Review</h2>
+<h3>2.1 Digital twins in cardiology and healthcare</h3>
+<p>The digital-twin concept — a continuously updated computational replica of a physical asset — entered medicine from industrial engineering. Corral-Acero et al. (2020) articulated the vision of the <em>cardiac</em> digital twin for precision cardiology, combining mechanistic heart models with statistical learning from patient data streams. Reviews of healthcare digital twins (e.g., Coorey et al., 2022, <em>npj Digital Medicine</em>) consistently identify two families: <strong>patient twins</strong> (physiology-level replicas used for prediction and therapy planning) and <strong>process/operational twins</strong> (replicas of clinical workflows and resources used for capacity management). Published systems almost always address one family at a time; the coupling of a <em>patient</em> twin to a <em>hospital operations</em> twin in a single closed loop — the core contribution of this project — is largely unexplored in the pre-hospital window.</p>
+<h3>2.2 Deep learning for ECG rhythm classification</h3>
+<p>Automatic arrhythmia detection from single-lead ECG reached cardiologist-level performance with the 34-layer 1-D convolutional network of Hannun et al. (2019, <em>Nature Medicine</em>), trained on &gt;90,000 ambulatory recordings. Ribeiro et al. (2020, <em>Nature Communications</em>) extended this to 12-lead diagnosis at scale. These works established the 1-D CNN over raw waveform samples as the standard architecture — the approach adopted in our Module A, at a smaller scale suited to a 6-class problem and a 5-second window. Classical feature-based methods (R-R statistics, QRS morphology, ST-segment measurements; see Pan &amp; Tompkins, 1985 for the canonical QRS detector) remain valuable for interpretability and as safety fallbacks, motivating our hybrid CNN + rules design.</p>
+<p>Standard public data resources are the <strong>MIT-BIH Arrhythmia Database</strong> (Moody &amp; Mark, 2001) and the <strong>PhysioNet</strong> platform (Goldberger et al., 2000); our pipeline includes an optional MIT-BIH download path for fine-tuning and external validation.</p>
+<h3>2.3 Pre-hospital ECG and early cath-lab activation</h3>
+<p>The clinical premise — that acting on the pre-hospital ECG saves time — is well established. Meta-analyses and registry studies of <strong>pre-hospital 12-lead ECG transmission with early cath-lab activation</strong> consistently report D2B reductions on the order of 15–40 minutes and improved survival (e.g., Le May et al., 2008, <em>NEJM</em>, for paramedic-referred primary PCI; American Heart Association <em>Mission: Lifeline</em> program reports). Our contribution is not the transmission itself but the <em>automation and extension</em> of what happens next: probabilistic deterioration forecasting, resource pre-allocation, and physiology-aware diversion, none of which are part of today's transmission programs.</p>
+<h3>2.4 Hospital capacity simulation and ambulance diversion</h3>
+<p>Emergency-department crowding and ambulance diversion have long been studied with <strong>discrete-event and Monte Carlo simulation</strong> (see Günal &amp; Pidd, 2010, for a review of hospital simulation modelling). Existing diversion models optimize on travel time and static capacity; they do not incorporate a live physiological forecast of the individual incoming patient. Module C follows the standard capacity-simulation formalism (stochastic occupancy, resource reservation, nearest-feasible-facility ranking) but is driven by the twin's risk label — diverting <em>only</em> when the predicted clinical need (PCI) cannot be met at the nearest facility.</p>
+<h3>2.5 Metaverse and 3D operational awareness in medicine</h3>
+<p>"Medical metaverse" literature (e.g., reviews in <em>The Lancet Digital Health</em> and IEEE surveys, 2022–2024) covers surgical training, tele-presence, and patient education, mostly with VR headsets. We use the term in the lighter sense of a <strong>shared, real-time 3D operational picture</strong> rendered with WebGL (Three.js) in a standard browser — no headset required — closer to the "common operating picture" concept from emergency management than to consumer VR.</p>
+<h3>2.6 Gap addressed</h3>
+<p>In summary, prior art provides (i) accurate ECG deep learning, (ii) evidence that pre-hospital ECG use saves minutes, (iii) mature hospital capacity simulation, and (iv) 3D visualization technology. What is missing — and what this project demonstrates — is the <strong>closed bidirectional loop</strong>: live patient physiology driving hospital resource decisions during transport, with hospital state feeding back into routing, all visualized in one shared environment.</p>
+<hr />
+<h2 class="major">3. Methodology</h2>
+<h3>3.1 System architecture</h3>
+<p>The system comprises five modules connected by an 8 Hz WebSocket tick loop:</p>
+<figure><img src="../presentation/assets/architecture.png" alt="System architecture"><figcaption>System architecture</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Role</th>
+<th>Key code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A — ECG Intelligence</strong></td>
+<td>Classify rhythm from 5-s Lead-II windows; extract clinical features</td>
+<td><code>backend/app/ml/model.py</code>, <code>backend/app/modules/ecg_intelligence.py</code></td>
+</tr>
+<tr>
+<td><strong>B — Digital Twin Engine</strong></td>
+<td>Maintain patient state; simulate deterioration; forecast 15-min risk</td>
+<td><code>backend/app/modules/twin_engine.py</code></td>
+</tr>
+<tr>
+<td><strong>C — Hospital Simulation</strong></td>
+<td>Track ICU/cath-lab/staff capacity across 3 facilities; allocate or divert</td>
+<td><code>backend/app/modules/hospital_sim.py</code></td>
+</tr>
+<tr>
+<td><strong>D — Metaverse Environment</strong></td>
+<td>3D ambulance + hospital command floor in the browser</td>
+<td><code>frontend/src/scenes/</code>, <code>frontend/src/App.tsx</code></td>
+</tr>
+<tr>
+<td><strong>E — Integration Layer</strong></td>
+<td>FastAPI + WebSocket orchestration; scenario timeline; metrics</td>
+<td><code>backend/app/simulation/loop.py</code>, <code>backend/app/main.py</code></td>
+</tr>
+</tbody>
+</table>
+<h3>3.2 Module A — ECG intelligence</h3>
+<p><strong>Input.</strong> 5-second Lead-II windows sampled at 360 Hz (1,800 samples), z-normalized.</p>
+<p><strong>CNN.</strong> A compact 1-D CNN (<code>ECGCNN</code>, PyTorch): four Conv1d blocks (32 → 64 → 128 → 256 filters, kernel sizes 15/11/7/5, each with batch-norm, ReLU, max-pool), an adaptive average pool to 16 time steps, then a two-layer MLP head (4096 → 256 → 6) with dropout 0.4. Output classes: <strong>NSR, STEMI, VT, VF, AFib, Bradycardia</strong>.</p>
+<p><strong>Rule head.</strong> In parallel, <code>extract_features()</code> computes heart rate from R-peak detection (SciPy <code>find_peaks</code>), QRS duration, ST-segment elevation at the J-point (in mm), R-R irregularity (σ/μ of intervals), and spectral entropy. <code>rule_classify()</code> applies guideline-style thresholds (e.g., ST elevation ≥ 1 mm → STEMI; chaotic spectrum + no organized QRS → VF).</p>
+<p><strong>Hybrid inference.</strong> The final probability vector blends CNN and rule outputs, weighting the CNN when its confidence is high and falling back to rules otherwise. This guarantees sensible output even if model weights are absent — important for live demos and a common safety pattern in clinical ML.</p>
+<p><strong>Training data.</strong> A physiologically-inspired <strong>synthetic ECG generator</strong> (<code>backend/app/data/synthetic_ecg.py</code>) composes P-QRS-T complexes from parameterized Gaussians with rhythm-specific morphology: ST-segment ramps for STEMI, chaotic baseline for VF, wide-complex tachycardia for VT, irregular R-R with absent P-waves for AFib. Amplitude jitter, baseline wander, and noise artifacts are added for robustness. Training uses Adam on a balanced synthetic dataset; weights are saved to <code>models/ecg_cnn.pt</code> (<code>backend/train.py</code>).</p>
+<h3>3.3 Module B — digital twin state engine</h3>
+<p>The twin state vector is (rhythm, HR, systolic/diastolic BP, SpO₂, ST elevation, QRS duration, R-R irregularity, consciousness, minutes-from-onset). Between ticks the engine integrates scenario-specific progression laws — for evolving STEMI: ST elevation grows ≈ 0.09 mm/min, heart rate rises, blood pressure falls as the infarct extends, with stochastic noise. A <strong>VF hazard function</strong> grows with ischemic burden and hypotension; if triggered, the rhythm degenerates to VT/VF.</p>
+<p>The <strong>15-minute forecast</strong> integrates the hazard forward from the current state, producing a risk trajectory <code>p(deterioration | t + Δ)</code> for Δ = 1…15 min and a categorical label: <code>stable</code>, <code>STEMI</code>, or <code>arrhythmic_emergency</code>. This label — not raw ECG — is what the hospital twin consumes.</p>
+<figure><img src="../presentation/assets/risk_curve.png" alt="15-minute risk forecast"><figcaption>15-minute risk forecast</figcaption></figure>
+<h3>3.4 Module C — hospital operational twin</h3>
+<p>Three synthetic facilities are modeled: <em>St. Mary's PCI Center</em> (nearest, 1 cath lab), <em>Riverside Heart Institute</em> (2 cath labs), and <em>County General</em> (no PCI). Each tracks ICU beds (total/occupied/reserved), cath-lab occupancy, and on-call cardiologists, with stochastic background occupancy.</p>
+<p>Decision logic (<code>react()</code>): if the twin label requires PCI, facilities are ranked by (PCI capability, drive time); the first that can accept a STEMI gets the patient, and a <strong>diversion</strong> is declared only when the nearest facility cannot. On acceptance the twin immediately <strong>reserves an ICU bed, holds a cath lab, and pages the interventional cardiologist</strong> — the pre-allocation that produces the time savings. Non-PCI emergencies (e.g., unstable AFib) reserve a bed only. The allocation and new ETA flow back to the ambulance — the <em>bidirectional</em> half of the loop.</p>
+<h3>3.5 Module D — metaverse environment</h3>
+<p>React 18 + TypeScript + Vite frontend; Three.js via React Three Fiber. Split view: an <strong>ambulance interior</strong> with a beating 3D heart whose rate, color, and motion track BPM and risk, and a <strong>hospital command floor</strong> with a live ICU bed board (occupied / reserved / this-patient) and cath-lab hold indicator. A HUD overlays live vitals, the scrolling ECG strip, classification confidence bars, the deterioration sparkline, hospital occupancy meters, and the D2B comparison panel. Keyboard: Space = pause, R = reset.</p>
+<h3>3.6 Module E — integration layer</h3>
+<p>A FastAPI backend exposes REST endpoints (<code>GET /api/scenarios</code>, <code>POST /api/command</code>, <code>GET /api/snapshot</code>, <code>GET /api/health</code>) and a WebSocket (<code>/ws</code>) that streams a validated <code>Tick</code> JSON (Pydantic schemas) at 8 Hz: simulation clock, phase, narrative, patient state, ECG samples, hospital states, allocation, ambulance position/ETA, and impact metrics. The <code>TwinLoop</code> class advances a scenario timeline (collapse → dispatch → on-scene → ECG streaming → twin initialized → predicting → hospital reacting → en-route/diverted → arrival → PCI) at selectable speed (1× to 48×).</p>
+<h3>3.7 Evaluation protocol</h3>
+<ul>
+<li><strong>Classifier</strong>: accuracy and per-class confusion on a held-out synthetic test set (n = 336 windows, balanced across the 6 classes), generated with a different random seed than training.</li>
+<li><strong>Protocol impact</strong>: paired comparison of the standard serial protocol vs. the twin protocol on the same scenario. The standard arm models sequential ED triage → repeat ECG → paging → resource search; the twin arm overlaps hospital preparation with transport. A <strong>Monte Carlo study (n = 200)</strong> randomizes hospital occupancy, cath-lab status, and travel times, recording D2B, FMC-to-balloon, and diversion frequency (<code>backend/evaluate.py</code>).</li>
+<li><strong>Workflow validation</strong>: all three demo scenarios (evolving STEMI, VF arrest, unstable AFib) run end-to-end with assertion checks on phase ordering, allocation correctness, and metric computation.</li>
+</ul>
+<hr />
+<h2 class="major">4. Results</h2>
+<h3>4.1 ECG classifier</h3>
+<p>The hybrid classifier reached <strong>100% accuracy on the held-out synthetic test set</strong> (n = 336; all six classes separated cleanly). This figure reflects the controlled morphology of synthetic data and is an upper bound; the realistic target on real recordings (MIT-BIH fine-tuning, planned) is ≥ 85%, in line with published single-lead results.</p>
+<h3>4.2 Time-to-reperfusion impact</h3>
+<figure><img src="../presentation/assets/d2b_chart.png" alt="Door-to-balloon comparison"><figcaption>Door-to-balloon comparison</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Standard protocol</th>
+<th>Twin protocol</th>
+<th>Saved</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Door-to-balloon (canonical STEMI)</td>
+<td>89 min</td>
+<td>32 min</td>
+<td><strong>57 min (−64%)</strong></td>
+</tr>
+<tr>
+<td>FMC-to-balloon (canonical STEMI)</td>
+<td>110 min</td>
+<td>53 min</td>
+<td><strong>57 min (−52%)</strong></td>
+</tr>
+<tr>
+<td>Door-to-balloon (Monte Carlo mean, n = 200)</td>
+<td>85 min</td>
+<td>32 min</td>
+<td><strong>53 min</strong></td>
+</tr>
+<tr>
+<td>Diversion rate (Monte Carlo)</td>
+<td>—</td>
+<td>66.5%</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The savings come from three overlapped intervals: (1) rhythm diagnosis completed en route rather than after arrival, (2) cath lab and team activated during transport, and (3) diversion decided at the point of prediction rather than at the door of a saturated hospital.</p>
+<h3>4.3 Live system</h3>
+<p>Real screenshots of the running prototype (Evolving STEMI scenario, 12×):</p>
+<p><strong>Command center during the acute phase</strong> — live ECG strip, STEMI at 98% confidence, VF hazard 81%, diversion banner active:</p>
+<figure><img src="../presentation/assets/screenshots/app_dashboard.png" alt="Live dashboard"><figcaption>Live dashboard</figcaption></figure>
+<p><strong>Hospital command view</strong> — Riverside Heart Institute's ICU bed board with the incoming patient's bed reserved before arrival:</p>
+<figure><img src="../presentation/assets/screenshots/app_hospital.png" alt="Hospital command"><figcaption>Hospital command</figcaption></figure>
+<p><strong>Post-PCI reperfusion</strong> — rhythm returns to normal sinus after balloon inflation; the twin reflects it in real time:</p>
+<figure><img src="../presentation/assets/screenshots/app_reperfusion.png" alt="Reperfusion"><figcaption>Reperfusion</figcaption></figure>
+<p><strong>Impact panel at loop closure</strong> — 57 minutes saved, 51.8% FMC-to-balloon reduction, D2B 89 vs 32 min:</p>
+<figure><img src="../presentation/assets/screenshots/app_impact.png" alt="Impact panel"><figcaption>Impact panel</figcaption></figure>
+<h3>4.4 Scenario coverage</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Twin behaviour verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Evolving STEMI</td>
+<td>ST trend detected → STEMI label → nearest cath lab busy → diversion to Riverside → bed + lab pre-allocated → PCI → reperfusion to NSR</td>
+</tr>
+<tr>
+<td>VF arrest</td>
+<td>Instant VF recognition → <code>arrhythmic_emergency</code> → fastest activation path</td>
+</tr>
+<tr>
+<td>Unstable AFib</td>
+<td>AFib + hypotension → ICU bed reserved, <strong>no</strong> cath lab held → demonstrates need-proportional allocation</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 class="major">5. Discussion and Limitations</h2>
+<p><strong>What the prototype shows.</strong> A single, continuously updated risk artifact (the twin forecast) is sufficient to drive concrete, early hospital actions, and the whole loop fits in commodity web technology at interactive rates.</p>
+<p><strong>Limitations.</strong></p>
+<ol>
+<li><strong>Synthetic physiology.</strong> ECG training data and deterioration laws are simulated; classifier accuracy will drop on real, noisy recordings and must be re-validated (MIT-BIH/PTB-XL fine-tuning is scaffolded but not yet run).</li>
+<li><strong>Simulated operations.</strong> Hospital occupancy, travel times, and the standard-protocol baseline are modeled, not drawn from real EHR/CAD data; the 57-minute saving is a <em>potential</em>, not a measured clinical outcome.</li>
+<li><strong>Decision support only.</strong> The system proposes; clinicians dispose. No autonomous clinical action is intended or implied.</li>
+<li><strong>Single-lead input.</strong> Real pre-hospital STEMI confirmation uses 12-lead ECG; Lead II alone was chosen for demo tractability.</li>
+</ol>
+<p><strong>Future work.</strong> Real-data fine-tuning; integration with real hospital bed-management feeds; multi-patient/multi-ambulance load; extension of the same twin loop to stroke, trauma, and sepsis pathways; user studies with paramedics and ED staff; IEEE EMBC paper submission (draft in <code>paper/EMBC_draft.md</code>).</p>
+<hr />
+<h2 class="major">6. Code and Resources</h2>
+<h3>6.1 Project repository</h3>
+<p><strong>https://github.com/LikhitaYerra/emergency-response-twin</strong></p>
+<pre><code>backend/
+  app/config.py                 settings
+  app/schemas.py                Pydantic message contracts
+  app/data/synthetic_ecg.py     synthetic ECG generator (6 rhythms)
+  app/data/physionet.py         optional MIT-BIH downloader
+  app/ml/model.py               ECGCNN + feature extraction + rules
+  app/modules/ecg_intelligence.py   Module A (hybrid classifier)
+  app/modules/twin_engine.py    Module B (state + 15-min forecast)
+  app/modules/hospital_sim.py   Module C (capacity + diversion)
+  app/simulation/loop.py        Module E (TwinLoop orchestrator)
+  app/main.py                   FastAPI + WebSocket server
+  train.py / evaluate.py        training and Monte Carlo evaluation
+frontend/
+  src/App.tsx                   command-center UI
+  src/useTwin.ts                WebSocket hook
+  src/scenes/                   Three.js ambulance + hospital scenes
+presentation/                   PPTX deck + full speaker script
+paper/EMBC_draft.md             conference paper draft
+report/REPORT.md                this report
+scripts/dev.sh                  one-command start
+</code></pre>
+<p><strong>Run it:</strong> <code>./scripts/dev.sh</code> → open <code>http://localhost:5173</code> → scenario <em>Evolving STEMI</em>, speed 12× → Start.</p>
+<h3>6.2 Third-party implementations used</h3>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Link</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyTorch</td>
+<td>https://github.com/pytorch/pytorch</td>
+<td>1-D CNN training/inference</td>
+</tr>
+<tr>
+<td>FastAPI</td>
+<td>https://github.com/fastapi/fastapi</td>
+<td>REST + WebSocket backend</td>
+</tr>
+<tr>
+<td>React Three Fiber</td>
+<td>https://github.com/pmndrs/react-three-fiber</td>
+<td>3D scenes in React</td>
+</tr>
+<tr>
+<td>Three.js</td>
+<td>https://github.com/mrdoob/three.js</td>
+<td>WebGL rendering</td>
+</tr>
+<tr>
+<td>drei</td>
+<td>https://github.com/pmndrs/drei</td>
+<td>R3F helpers</td>
+</tr>
+<tr>
+<td>wfdb-python</td>
+<td>https://github.com/MIT-LCP/wfdb-python</td>
+<td>MIT-BIH data access</td>
+</tr>
+<tr>
+<td>SciPy / NumPy</td>
+<td>https://github.com/scipy/scipy</td>
+<td>signal processing</td>
+</tr>
+<tr>
+<td>python-pptx</td>
+<td>https://github.com/scanny/python-pptx</td>
+<td>presentation generation</td>
+</tr>
+</tbody>
+</table>
+<h3>6.3 Reference implementations for further study</h3>
+<ul>
+<li>Stanford ML Group ECG model (Hannun et al.): https://github.com/awni/ecg</li>
+<li>Automatic 12-lead diagnosis (Ribeiro et al.): https://github.com/antonior92/automatic-ecg-diagnosis</li>
+<li>PhysioNet / MIT-BIH Arrhythmia Database: https://physionet.org/content/mitdb/1.0.0/</li>
+<li>PTB-XL 12-lead dataset: https://physionet.org/content/ptb-xl/1.0.3/</li>
+</ul>
+<hr />
+<h2 class="major">References</h2>
+<ol>
+<li>Corral-Acero, J. et al. (2020). The "Digital Twin" to enable the vision of precision cardiology. <em>European Heart Journal</em>, 41(48), 4556–4564.</li>
+<li>Coorey, G. et al. (2022). The health digital twin to tackle cardiovascular disease. <em>npj Digital Medicine</em>, 5, 126.</li>
+<li>Hannun, A. Y. et al. (2019). Cardiologist-level arrhythmia detection and classification in ambulatory electrocardiograms using a deep neural network. <em>Nature Medicine</em>, 25, 65–69.</li>
+<li>Ribeiro, A. H. et al. (2020). Automatic diagnosis of the 12-lead ECG using a deep neural network. <em>Nature Communications</em>, 11, 1760.</li>
+<li>Pan, J., &amp; Tompkins, W. J. (1985). A real-time QRS detection algorithm. <em>IEEE Transactions on Biomedical Engineering</em>, 32(3), 230–236.</li>
+<li>Moody, G. B., &amp; Mark, R. G. (2001). The impact of the MIT-BIH Arrhythmia Database. <em>IEEE Engineering in Medicine and Biology Magazine</em>, 20(3), 45–50.</li>
+<li>Goldberger, A. L. et al. (2000). PhysioBank, PhysioToolkit, and PhysioNet. <em>Circulation</em>, 101(23), e215–e220.</li>
+<li>Le May, M. R. et al. (2008). A citywide protocol for primary PCI in ST-segment elevation myocardial infarction. <em>New England Journal of Medicine</em>, 358, 231–240.</li>
+<li>Günal, M. M., &amp; Pidd, M. (2010). Discrete event simulation for performance modelling in health care: a review of the literature. <em>Journal of Simulation</em>, 4(1), 42–51.</li>
+<li>O'Gara, P. T. et al. (2013). 2013 ACCF/AHA guideline for the management of ST-elevation myocardial infarction. <em>Circulation</em>, 127(4), e362–e425.</li>
+</ol></body></html>

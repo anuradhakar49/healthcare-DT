@@ -1,0 +1,10 @@
+flowchart TD
+  TICK["Tick received"] --> HUD["HUD overlay\nphase, timer, narrative, banner"]
+  TICK --> ECG_UI["ECG strip chart\nLead II scrolling"]
+  TICK --> VITALS["Vital cards\nHR BP SpO₂ ST"]
+  TICK --> RISK["Deterioration sparkline\n15-min VF hazard"]
+  TICK --> HOSP_CARDS["Hospital occupancy meters\nACCEPT / DIVERT / NO PCI"]
+  TICK --> METRICS["D2B comparison bars\nminutes saved"]
+  TICK --> SCENE{"view mode"}
+  SCENE -->|split/ambulance| HEART["3D heart mesh\nBPM + risk color"]
+  SCENE -->|split/hospital| BEDS["3D bed board\noccupied / reserved / this patient"]

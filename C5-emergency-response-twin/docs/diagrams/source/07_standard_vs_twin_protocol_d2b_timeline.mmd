@@ -1,0 +1,18 @@
+gantt
+    title Door-to-balloon timeline comparison (minutes)
+    dateFormat X
+    axisFormat %s min
+
+    section Standard (89 min D2B)
+    Transport (hidden)           :done, 0, 15
+    ED triage                    :active, 15, 23
+    Repeat ECG                   :active, 23, 30
+    Page cardiology              :active, 30, 48
+    Find cath lab + ICU          :active, 48, 70
+    Access + wire + balloon      :active, 70, 89
+
+    section Twin protocol (32 min D2B)
+    Transport + parallel prep    :crit, 0, 15
+    ECG read en route (done)     :done, 7, 15
+    Team + lab ready on arrival  :done, 9, 15
+    Arrival to balloon           :crit, 15, 32

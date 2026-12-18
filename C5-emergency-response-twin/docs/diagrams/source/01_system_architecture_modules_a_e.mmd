@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph PreHospital["Pre-hospital (Ambulance)"]
+    ECG["Live Lead-II ECG\n360 Hz · 5 s windows"]
+    A["Module A\nECG Intelligence"]
+    B["Module B\nPatient Digital Twin"]
+  end
+
+  subgraph Integration["Module E — Integration"]
+    TL["TwinLoop\n8 Hz tick"]
+    WS["WebSocket /ws"]
+  end
+
+  subgraph Hospital["Hospital network"]
+    C["Module C\nOperational Twin"]
+    H1["St. Mary's PCI"]
+    H2["Riverside Heart"]
+    H3["County General"]
+  end
+
+  subgraph UI["Module D — Metaverse UI"]
+    FE["React + Three.js\nCommand center"]
+  end
+
+  ECG --> A --> B
+  B -->|"risk_label, risk_score"| C
+  C -->|"destination, ETA, allocation"| TL
+  TL --> WS --> FE
+  C --> H1 & H2 & H3
+  TL -->|"Tick JSON"| WS

@@ -1,4 +1,4 @@
-# AI-Enabled Healthcare Digital Twins: Five Case-Study Prototypes
+# AI-Enabled Healthcare Digital Twins
 
 [![CI](https://github.com/[organisation]/[repository]/actions/workflows/ci.yml/badge.svg)](https://github.com/[organisation]/[repository]/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)

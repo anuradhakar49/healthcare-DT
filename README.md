@@ -1,3 +1,4 @@
+![AI-Enabled Healthcare Digital Twins](docs/readme_hero.png)
 # AI-Enabled Healthcare Digital Twins
 
 [![CI](https://github.com/[organisation]/[repository]/actions/workflows/ci.yml/badge.svg)](https://github.com/[organisation]/[repository]/actions/workflows/ci.yml)
